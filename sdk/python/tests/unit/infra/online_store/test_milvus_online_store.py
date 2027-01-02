@@ -585,6 +585,33 @@ def test_autoindex_search_with_level(tmp_path: Path) -> None:
     assert results[0][2] is not None and results[0][2]["city"].string_val == "Paris"
 
 
+def test_retrieve_online_documents_v2_returns_stored_embeddings(
+    tmp_path: Path,
+) -> None:
+    config = _lite_config(tmp_path)
+    fv = _vector_feature_view()
+    store = MilvusOnlineStore()
+    store.update(config, [], [fv], [], [], partial=False)
+    _write_rows(store, config, fv, _vector_rows())
+
+    # The query matches neither stored vector, so returning it would be wrong.
+    results = store.retrieve_online_documents_v2(
+        config,
+        fv,
+        ["embedding", "city"],
+        embedding=[0.6, 0.8],
+        top_k=2,
+        distance_metric="COSINE",
+    )
+
+    embeddings = {
+        row["city"].string_val: list(row["embedding"].float_list_val.val)
+        for _, _, row in results
+        if row is not None
+    }
+    assert embeddings == {"Paris": [1.0, 0.0], "Rome": [0.0, 1.0]}
+
+
 def _consistency_calls(
     **online_store: Any,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:

@@ -1065,10 +1065,11 @@ class MilvusOnlineStore(OnlineStore):
                     if field in ["created_ts", "event_ts"]:
                         res_ts = datetime.fromtimestamp(field_value / 1e6)
                     elif field == ann_search_field and embedding is not None:
-                        serialized_embedding = _serialize_vector_to_float_list(
-                            embedding
+                        # Return the document's own stored vector, not the query.
+                        vector = field_value if field_value is not None else embedding
+                        res[ann_search_field] = _serialize_vector_to_float_list(
+                            [float(x) for x in vector]
                         )
-                        res[ann_search_field] = serialized_embedding
                     elif field == composite_key_name:
                         pass
                     else:
